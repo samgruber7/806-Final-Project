@@ -1,0 +1,485 @@
+---
+title: "Final Project Code"
+author: "Sam Gruber"
+format: pdf
+editor: visual
+---
+**Introduction**
+The oceans play a vital role in regulating Earth's carbon cycle, with estimates suggesting that more than 50% of global photosynthetic activity occurs in marine environments (Field et al., 1998). Much of this activity is driven by phytoplankton; microscopic photosynthetic organisms that drift throughout the ocean and form the foundation of marine food webs. Through photosynthesis, phytoplankton take up carbon dioxide, produce oxygen, and contribute significantly to the movement of carbon through marine ecosystems (Falkowski et al., 1998). Zooplankton, which are small drifting animals, consume phytoplankton and influence how this carbon is transferred throughout the food web and recycled back into the environment through respiration and other biological processes.
+As ocean conditions change in response to anthropogenic climate change, the interactions between phytoplankton and zooplankton may also shift. Changes in ocean temperature, nutrient availability, and other environmental conditions can influence the abundance and distribution of different zooplankton species. Some species may become more abundant while others decline, resulting in changes in overall community composition and diversity (Yuan et al., 2018). Further, overall community size may increase or decline, resulting in changing dynamics. These shifts are important because different zooplankton community sizes can influence grazing pressure on phytoplankton, carbon recycling, and the efficiency of carbon transfer through marine food webs.
+Understanding how zooplankton communities have changed over time can therefore provide insight into how biological interactions within marine carbon cycling are responding to changing ocean conditions. By examining long-term trends in zooplankton abundance of both dry and wet weights, this study aims to investigate how zooplankton community volume has changed over time in the Sargasso Sea. We hypothesize that zooplankton community mass will have decreased over time in reponse to anthropogenically driven climate change.
+
+**Methods**
+The Bermuda Atlantic Time-series Study (BATS) is a long-term oceanographic research program located in the Sargasso Sea, approximately 80 km southeast of Bermuda. Since 1988, researchers have conducted regular sampling in the same general region to monitor changes in oceanographic conditions. Measurements include nutrient concentrations, chlorophyll, phytoplankton and zooplankton abundance, and ocean acidification, among many other parameters. By consistently collecting these measurements over several decades, BATS provides a valuable time-series for investigating seasonal, annual, and decadal changes in ocean conditions and biological communities.
+To address our research question, publicly available BATS datasets containing information on zooplankton community composition, abundance, and biomass will be analyzed. These datasets will be used to investigate temporal changes in zooplankton populations have increased or decreased in abundance over the study period. Statistical analyses and data visualization will be conducted using RStudio, R v. 4.6.1 (R Core Team 2026), to examine long-term trends in zooplankton abundance. In particular, we will investigate changes in community weight (both dry and wet) to hopefully address our hypothesis.
+
+
+```{r}
+library(tidyverse)
+library(tidyr)
+library(ggplot2)
+library(ggpmisc)
+
+Zooplankton_csv <- read.csv(file="Phytoplankton Final Project.csv")
+```
+
+```{r}
+#drop na columns; only want dry weight, wet weight, year/time
+zooplankton <- Zooplankton_csv |> 
+  select(ISO_datetime, vol_filt, wetwt_0200, wetwt_0500, wetwt_1000, wetwt_2000, wetwt_5000, drywt_0200, drywt_0500, drywt_1000, drywt_2000, drywt_5000) |> 
+  drop_na()
+
+```
+
+
+```{r}
+#Googled for help with year format, x-scale/labeling
+zooplankton %>%
+  pivot_longer(cols = c(wetwt_0200, wetwt_0500, wetwt_1000, wetwt_2000, wetwt_5000),
+               names_to = "depth",
+               values_to = "wet_weight") %>%
+  mutate(year = as.numeric(format(as.POSIXct(ISO_datetime,
+                   format = "%Y-%m-%dT%H:%M:%SZ",
+                   tz = "UTC"), "%Y"))) %>%
+  group_by(year, depth) %>%
+  summarise(wet_weight = mean(wet_weight, na.rm = TRUE),
+            .groups = "drop") %>%
+  ggplot(aes(x = year, y = wet_weight)) +
+  geom_col() +
+  geom_smooth(method = "lm", se = FALSE,
+              color = "red", linewidth = 1) +
+  theme_classic() +
+  facet_wrap(~depth, ncol = 3, axes = "all_x") +
+  scale_x_continuous(breaks = seq(1995, 2025, by = 15)) +
+  labs(x = "Year", y = "Mean Wet Weight (mg)",
+       title = "Mean Wet Weight of Zooplankton Samples Over Time",
+       subtitle = "Annual averages separated by sampling depth") +
+  theme(
+    plot.title = element_text(size = 14),
+    panel.spacing = unit(1.5, "lines"),
+    plot.margin = margin(15, 15, 15, 15)
+  )
+```
+Figure 1: Average wet weight of zooplankton each year at Bermuda Atlantic Time-series Study across varying depths. Titles highlight the difference in depth (m).
+
+The wet weight at 2000m from zooplankton net tow is the only sampling depth to witness a decrease in the mass sampled. All other sampling depths showed an increase in the sample weight. Wet weight at 500m of depth has the sharpest increase in weight over time. This is followed by 5000m, 200m, and 1000m.
+
+```{r}
+#Googled for help with year format, x-scale/labeling
+zooplankton %>%
+  pivot_longer(cols = c(drywt_0200, drywt_0500, drywt_1000, drywt_2000, drywt_5000),
+               names_to = "depth",
+               values_to = "dry_weight") %>%
+  mutate(year = as.numeric(format(as.POSIXct(ISO_datetime,
+                   format = "%Y-%m-%dT%H:%M:%SZ",
+                   tz = "UTC"), "%Y"))) %>%
+  group_by(year, depth) %>%
+  summarise(dry_weight = mean(dry_weight, na.rm = TRUE),
+            .groups = "drop") %>%
+  ggplot(aes(x = year, y = dry_weight)) +
+  geom_col() +
+  geom_smooth(method = "lm", se = FALSE,
+              color = "red", linewidth = 1) +
+  theme_classic() +
+  facet_wrap(~depth, ncol = 3, axes = "all_x") +
+  scale_x_continuous(breaks = seq(1995, 2025, by = 15)) +
+  labs(x = "Year", y = "Mean Dry Weight (mg)",
+       title = "Mean Dry Weight of Zooplankton Samples Over Time",
+       subtitle = "Annual averages separated by sampling depth") +
+  theme(
+    plot.title = element_text(size = 14),
+    panel.spacing = unit(1.5, "lines"),
+    plot.margin = margin(15, 15, 15, 15)
+  )
+```
+Figure 2: Average dry weight of zooplankton each year at Bermuda Atlantic Time-series Study across varying depths. Titles highlight the difference in depth (m).
+
+The dry weight at 2000m from zooplankton net tow is the only sampling depth to witness a decrease in the mass sampled. This is the same as 2000m in wet weight. All other sampling depths showed an increase in the sample weight. Wet weight at 500m of depth has the sharpest increase in weight over time. This is followed by 5000m, 200m, and 1000m. All of which are the same as wet weight.
+
+```{r}
+plot_data <- zooplankton %>%
+  pivot_longer(cols = c(wetwt_0200, drywt_0200),
+               names_to = "weight_type",
+               values_to = "weight") %>%
+  mutate(
+    year = as.numeric(format(as.POSIXct(ISO_datetime,
+                   format = "%Y-%m-%dT%H:%M:%SZ",
+                   tz = "UTC"), "%Y")),
+    weight_type = recode(weight_type,
+                         wetwt_0200 = "Wet Weight",
+                         drywt_0200 = "Dry Weight")
+  ) %>%
+  group_by(year, weight_type) %>%
+  summarise(weight = mean(weight, na.rm = TRUE),
+            .groups = "drop")
+#stack overflow helped with the slope coding
+slopes <- plot_data %>%
+  group_by(weight_type) %>%
+  summarise(
+    slope = coef(lm(weight ~ year))[2],
+    .groups = "drop") %>%
+  mutate(
+    label = paste(weight_type, "Slope =", round(slope, 4)),
+    x_position = min(plot_data$year, na.rm = TRUE) + 2,
+    y_position = c(
+      max(plot_data$weight, na.rm = TRUE) * 0.95,
+      max(plot_data$weight, na.rm = TRUE) * 0.75))
+
+#individual slopes for in-line coding
+dry_slope <- slopes %>%
+  filter(weight_type == "Dry Weight") %>%
+  pull(slope)
+
+wet_slope <- slopes %>%
+  filter(weight_type == "Wet Weight") %>%
+  pull(slope)
+
+#plot
+ggplot(plot_data, aes(x = year, y = weight, fill = weight_type)) +
+  geom_col(position = "dodge") +
+  geom_smooth(aes(group = weight_type, color = weight_type),
+              method = "lm", se = FALSE, linewidth = 1) +
+  geom_text(
+    data = slopes,
+    aes(x = x_position, y = y_position,
+        label = label, color = weight_type),
+    inherit.aes = FALSE,
+    hjust = -0.5,
+    vjust = -2.25,
+    size = 3) +
+  theme_classic() +
+  coord_cartesian(clip = "off") +
+  scale_x_continuous(breaks = seq(1995, 2025, by = 15)) +
+  labs(
+    x = "Year",
+    y = "Mean Weight (mg)",
+    title = "Wet vs. Dry Zooplankton Weight Over Time at 200 m",
+    subtitle = "Annual averages",
+    fill = "Measurement",
+    color = "Measurement") +
+  theme(
+    plot.title = element_text(size = 14),
+    panel.spacing = unit(1.5, "lines"),
+    plot.margin = margin(15, 15, 15, 15))
+```
+Figure 3: Dry weight (orange) and wet weight (teal) of zooplankton community mass compared against one another at depth 200m. This is graphed across time (1994-2025).
+
+The weight is much higher due to the inclusion of water within zooplankton cell mass. The dry weight has a slope of `r dry_slope` overtime indicating increases in biomass and potentially amount of organisms. The wet weight also has an increase in weight with a slope of `r wet_slope`.
+```{r}
+#copy and pasted from 200m
+plot_data_500 <- zooplankton %>%
+  pivot_longer(cols = c(wetwt_0500, drywt_0500),
+               names_to = "weight_type",
+               values_to = "weight") %>%
+  mutate(
+    year = as.numeric(format(as.POSIXct(ISO_datetime,
+                   format = "%Y-%m-%dT%H:%M:%SZ",
+                   tz = "UTC"), "%Y")),
+    weight_type = recode(weight_type,
+                         wetwt_0500 = "Wet Weight",
+                         drywt_0500 = "Dry Weight")
+  ) %>%
+  group_by(year, weight_type) %>%
+  summarise(weight = mean(weight, na.rm = TRUE),
+            .groups = "drop")
+
+slopes_500 <- plot_data_500 %>%
+  group_by(weight_type) %>%
+  summarise(
+    slope = coef(lm(weight ~ year))[2],
+    .groups = "drop") %>%
+  mutate(
+    label = paste(weight_type, "Slope =", round(slope, 4)),
+    x_position = min(plot_data_500$year, na.rm = TRUE) + 2,
+    y_position = c(
+      max(plot_data_500$weight, na.rm = TRUE) * 0.95,
+      max(plot_data_500$weight, na.rm = TRUE) * 0.75))
+
+dry_slope_500 <- slopes_500 %>%
+  filter(weight_type == "Dry Weight") %>%
+  pull(slope)
+
+wet_slope_500 <- slopes_500 %>%
+  filter(weight_type == "Wet Weight") %>%
+  pull(slope)
+
+ggplot(plot_data_500, aes(x = year, y = weight, fill = weight_type)) +
+  geom_col(position = "dodge") +
+  geom_smooth(aes(group = weight_type, color = weight_type),
+              method = "lm", se = FALSE, linewidth = 1) +
+  geom_text(
+    data = slopes_500,
+    aes(x = x_position, y = y_position,
+        label = label, color = weight_type),
+    inherit.aes = FALSE,
+    hjust = -0.5,
+    vjust = -2.25,
+    size = 3) +
+  theme_classic() +
+  coord_cartesian(clip = "off") +
+  scale_x_continuous(breaks = seq(1995, 2025, by = 15)) +
+  labs(
+    x = "Year",
+    y = "Mean Weight (mg)",
+    title = "Wet vs. Dry Zooplankton Weight Over Time at 500 m",
+    subtitle = "Annual averages",
+    fill = "Measurement",
+    color = "Measurement") +
+  theme(
+    plot.title = element_text(size = 14),
+    panel.spacing = unit(1.5, "lines"),
+    plot.margin = margin(15, 15, 15, 15))
+
+```
+Figure 4: Dry weight (orange) and wet weight (teal) of zooplankton community mass compared against one another at depth 500m. This is graphed across time (1994-2025).
+
+The weight is much higher due to the inclusion of water within zooplankton cell mass. The dry weight has a slope of `r dry_slope_500` overtime indicating increases in biomass and potentially amount oforganisms. The wet weight also has an increase in weight with a slope of `r wet_slope_500`.
+
+```{r}
+#copy and pasted from 200m
+plot_data_1000 <- zooplankton %>%
+  pivot_longer(cols = c(wetwt_1000, drywt_1000),
+               names_to = "weight_type",
+               values_to = "weight") %>%
+  mutate(
+    year = as.numeric(format(as.POSIXct(ISO_datetime,
+                   format = "%Y-%m-%dT%H:%M:%SZ",
+                   tz = "UTC"), "%Y")),
+    weight_type = recode(weight_type,
+                         wetwt_1000 = "Wet Weight",
+                         drywt_1000 = "Dry Weight")
+  ) %>%
+  group_by(year, weight_type) %>%
+  summarise(weight = mean(weight, na.rm = TRUE),
+            .groups = "drop")
+
+slopes_1000 <- plot_data_1000 %>%
+  group_by(weight_type) %>%
+  summarise(
+    slope = coef(lm(weight ~ year))[2],
+    .groups = "drop") %>%
+  mutate(
+    label = paste(weight_type, "Slope =", round(slope, 4)),
+    x_position = min(plot_data_1000$year, na.rm = TRUE) + 2,
+    y_position = c(
+      max(plot_data_1000$weight, na.rm = TRUE) * 0.95,
+      max(plot_data_1000$weight, na.rm = TRUE) * 0.75))
+
+dry_slope_1000 <- slopes_1000 %>%
+  filter(weight_type == "Dry Weight") %>%
+  pull(slope)
+
+wet_slope_1000 <- slopes_1000 %>%
+  filter(weight_type == "Wet Weight") %>%
+  pull(slope)
+
+ggplot(plot_data_1000, aes(x = year, y = weight, fill = weight_type)) +
+  geom_col(position = "dodge") +
+  geom_smooth(aes(group = weight_type, color = weight_type),
+              method = "lm", se = FALSE, linewidth = 1) +
+  geom_text(
+    data = slopes_1000,
+    aes(x = x_position, y = y_position,
+        label = label, color = weight_type),
+    inherit.aes = FALSE,
+    hjust = -0.5,
+    vjust = -2.25,
+    size = 3) +
+  theme_classic() +
+  coord_cartesian(clip = "off") +
+  scale_x_continuous(breaks = seq(1995, 2025, by = 15)) +
+  labs(
+    x = "Year",
+    y = "Mean Weight (mg)",
+    title = "Wet vs. Dry Zooplankton Weight Over Time at 1000 m",
+    subtitle = "Annual averages",
+    fill = "Measurement",
+    color = "Measurement") +
+  theme(
+    plot.title = element_text(size = 14),
+    panel.spacing = unit(1.5, "lines"),
+    plot.margin = margin(15, 15, 15, 15))
+```
+Figure 5: Dry weight (orange) and wet weight (teal) of zooplankton community mass compared against one another at depth 1000m. This is graphed across time (1994-2025).
+
+The weight is much higher due to the inclusion of water within zooplankton cell mass. The dry weight has a slope of `r dry_slope_1000` overtime indicating increases in biomass and potentially amount of organisms. The wet weight also has an increase in weight with a slope of `r wet_slope_1000`
+
+
+
+```{r}
+#copy and pasted from 200m
+plot_data_2000 <- zooplankton %>%
+  pivot_longer(cols = c(wetwt_2000, drywt_2000),
+               names_to = "weight_type",
+               values_to = "weight") %>%
+  mutate(
+    year = as.numeric(format(as.POSIXct(ISO_datetime,
+                   format = "%Y-%m-%dT%H:%M:%SZ",
+                   tz = "UTC"), "%Y")),
+    weight_type = recode(weight_type,
+                         wetwt_2000 = "Wet Weight",
+                         drywt_2000 = "Dry Weight")
+  ) %>%
+  group_by(year, weight_type) %>%
+  summarise(weight = mean(weight, na.rm = TRUE),
+            .groups = "drop")
+
+slopes_2000 <- plot_data_2000 %>%
+  group_by(weight_type) %>%
+  summarise(
+    slope = coef(lm(weight ~ year))[2],
+    .groups = "drop") %>%
+  mutate(
+    label = paste(weight_type, "Slope =", round(slope, 4)),
+    x_position = min(plot_data_2000$year, na.rm = TRUE) + 2,
+    y_position = c(
+      max(plot_data_2000$weight, na.rm = TRUE) * 0.95,
+      max(plot_data_2000$weight, na.rm = TRUE) * 0.75))
+
+dry_slope_2000 <- slopes_2000 %>%
+  filter(weight_type == "Dry Weight") %>%
+  pull(slope)
+
+wet_slope_2000 <- slopes_2000 %>%
+  filter(weight_type == "Wet Weight") %>%
+  pull(slope)
+
+ggplot(plot_data_2000, aes(x = year, y = weight, fill = weight_type)) +
+  geom_col(position = "dodge") +
+  geom_smooth(aes(group = weight_type, color = weight_type),
+              method = "lm", se = FALSE, linewidth = 1) +
+  geom_text(
+    data = slopes_2000,
+    aes(x = x_position, y = y_position,
+        label = label, color = weight_type),
+    inherit.aes = FALSE,
+    hjust = -0.5,
+    vjust = -2.25,
+    size = 3) +
+  theme_classic() +
+  coord_cartesian(clip = "off") +
+  scale_x_continuous(breaks = seq(1995, 2025, by = 15)) +
+  labs(
+    x = "Year",
+    y = "Mean Weight (mg)",
+    title = "Wet vs. Dry Zooplankton Weight Over Time at 2000 m",
+    subtitle = "Annual averages",
+    fill = "Measurement",
+    color = "Measurement") +
+  theme(
+    plot.title = element_text(size = 14),
+    panel.spacing = unit(1.5, "lines"),
+    plot.margin = margin(15, 15, 15, 15))
+```
+Figure 6: Dry weight (orange) and wet weight (teal) of zooplankton community mass compared against one another at depth 2000m. This is graphed across time (1994-2025).
+
+The weight is much higher due to the inclusion of water within zooplankton cell mass. The dry weight has a slope of `r dry_slope_2000` overtime indicating increases in biomass and potentially amount of organisms. The wet weight also has an increase in weight with a slope of `r wet_slope_2000`. This is the only negative slope found in the data set.
+
+
+
+```{r}
+#copy and pasted from 200m
+plot_data_5000 <- zooplankton %>%
+  pivot_longer(cols = c(wetwt_5000, drywt_5000),
+               names_to = "weight_type",
+               values_to = "weight") %>%
+  mutate(
+    year = as.numeric(format(as.POSIXct(ISO_datetime,
+                   format = "%Y-%m-%dT%H:%M:%SZ",
+                   tz = "UTC"), "%Y")),
+    weight_type = recode(weight_type,
+                         wetwt_5000 = "Wet Weight",
+                         drywt_5000 = "Dry Weight")
+  ) %>%
+  group_by(year, weight_type) %>%
+  summarise(weight = mean(weight, na.rm = TRUE),
+            .groups = "drop")
+
+slopes_5000 <- plot_data_5000 %>%
+  group_by(weight_type) %>%
+  summarise(
+    slope = coef(lm(weight ~ year))[2],
+    .groups = "drop") %>%
+  mutate(
+    label = paste(weight_type, "Slope =", round(slope, 4)),
+    x_position = min(plot_data_5000$year, na.rm = TRUE) + 2,
+    y_position = c(
+      max(plot_data_5000$weight, na.rm = TRUE) * 0.95,
+      max(plot_data_5000$weight, na.rm = TRUE) * 0.75))
+
+dry_slope_5000 <- slopes_5000 %>%
+  filter(weight_type == "Dry Weight") %>%
+  pull(slope)
+
+wet_slope_5000 <- slopes_5000 %>%
+  filter(weight_type == "Wet Weight") %>%
+  pull(slope)
+
+ggplot(plot_data_5000, aes(x = year, y = weight, fill = weight_type)) +
+  geom_col(position = "dodge") +
+  geom_smooth(aes(group = weight_type, color = weight_type),
+              method = "lm", se = FALSE, linewidth = 1) +
+  geom_text(
+    data = slopes_5000,
+    aes(x = x_position, y = y_position,
+        label = label, color = weight_type),
+    inherit.aes = FALSE,
+    hjust = -0.5,
+    vjust = -2.25,
+    size = 3) +
+  theme_classic() +
+  coord_cartesian(clip = "off") +
+  scale_x_continuous(breaks = seq(1995, 2025, by = 15)) +
+  labs(
+    x = "Year",
+    y = "Mean Weight (mg)",
+    title = "Wet vs. Dry Zooplankton Weight Over Time at 5000 m",
+    subtitle = "Annual averages",
+    fill = "Measurement",
+    color = "Measurement") +
+  theme(
+    plot.title = element_text(size = 14),
+    panel.spacing = unit(1.5, "lines"),
+    plot.margin = margin(15, 15, 15, 15))
+```
+Figure 7: Dry weight (orange) and wet weight (teal) of zooplankton community mass compared against one another at depth 5000m. This is graphed across time (1994-2025).
+
+The weight is much higher due to the inclusion of water within zooplankton cell mass. The dry weight has a slope of `r dry_slope_5000` overtime indicating increases in biomass and potentially amount of organisms. The wet weight also has an increase in weight with a slope of `r wet_slope_5000`.
+
+
+
+
+**Discussion**
+*200m*
+Both the dry and wet weights at 200m increased over time from 1994-2025 potentially demonstrating increases in the volume of zooplankton. This region of the water column is known for its high productivity and the most likely to fluctuate with changing conditions making this finding not shocking. Though the data does not provide other information of water conditions, a number of factors could contribute to these observations (nutrient increases, warmer waters, etc.). However, though the overall community mass has increased, we cannot say definitively that population dynamics have changed. Investigation into specific species would be required to see if larger species have begun to dominate and this is skewing the overall mass. Or maybe a smaller species has drastically increased and is dominating the waters. Finally, by investigating the specific species, we would be able to see that potentially all species have grown in numbers and contributed to the increase in community mass. Overall, this depth has increased in weight both dry and wet.
+
+*500m*
+Similar to that of 200m, the 500m depth has shown an increase in weight of the community of both dry and wet material. This region of the water column receives no light under optimal conditions. That being said, this region is highly populated with heterotrophic organisms that consume the raining material from the photic zone above. An increase in the mass of the 200m region does support an increase in organism biomass in the deeper regions as marine snow falling would provide more sustenance to grow community size. Other possible explanations would be an increase in mixing of the water column that forces zooplankton down. However, under normal climate change conditions, mixing is decreasing in the world’s ocean. This variable would need to be tested in a future project. 
+ 
+*1000m*
+1000m depth also shows a strong upward incline in community net tow population weight in both the dry and wet category. This, however, is quite confusing on how drastic the increase is. At depths this high, relatively no zooplankton are able to be pushed down through ocean mixing. Further, if zooplankton biomass were to begin to sink as marine snow, the majority of it would have been consumed by organisms further up the water column. Continued effort into the mechanics explaining witnessed data is needed.
+
+*2000m*
+2000m is the only region of our data that shows a decrease in volume of biomass in both the wet and dry category. Any explanations could be possible. The first is that increased ocean stratification in the upper limits of the water column are inhibiting the mixing of water and not allowing organic material to sink to these depths. This starves communities and would lead to a decrease in the population biomass. Further, organism mass has increased in shallow depths which may be causing a shallower consumption of organic material and later starving the organisms below. Investigation into the stratification and species of organisms living here is needed.
+
+*5000m*
+Similar to 2000m, the 5000m mark in the ocean is a region of minimal life. Evidence of this is from the drastic decline in biomass weight compared to other depths of the ocean. This region does differ from 2000m as population weight has actually increased. Minimal organic matter sinks to these depths so a decrease in population mass was expected. However, the decreasing population weight in 2000m may be feeding the organisms present at 5000m
+
+**Conclusion**
+	Overall population weight has increased across most depths apart from 2000m. This goes against the original hypothesis that population weight would decrease in response to climate change. Many possible explanations were provided but further research into the exact conditions of these waters is needed. Specifically, by looking at species we can determine if changes in weights are due to dominating species or if stratification may be leading to a decrease in organisms as a whole at 2000m.
+
+
+
+
+
+**Work Cited**
+
+Elser, J. J., & Goldman, C. R. (1991). Zooplankton effects on phytoplankton in lakes of contrasting trophic status. Limnology and Oceanography, 36(1), 64–90.       https://doi.org/10.4319/lo.1991.36.1.0064
+
+Field, C. B., Behrenfeld, M. J., Randerson, J. T., & Falkowski, P. (1998). Primary  production of the biosphere: Integrating terrestrial and oceanic components. Science, 281, 237–240.
+
+Falkowski, P. G., Barber, R. T., & Smetacek, V. (1998). Biogeochemical controls and feedbacks on ocean primary production. Science, 281, 200–206.
+
+Yuan, L. L., & Pollard, A. I. (2018). Changes in the relationship between zooplankton and phytoplankton biomasses across a eutrophication gradient. Limnology and Oceanography, 64(2), 664–672. https://doi.org/10.1002/lno.10955
+
+
